@@ -26,6 +26,9 @@ public sealed class JwtClaimTenantProvider : ITenantProvider
     {
         get
         {
+            if (BackgroundTenantScope.Current is { } ambient)
+                return ambient;
+
             var httpContext = _httpContextAccessor.HttpContext;
             if (httpContext is null)
                 return Guid.Empty;

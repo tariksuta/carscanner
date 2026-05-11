@@ -1401,6 +1401,127 @@ namespace CarScanner.Persistence.Migrations
                     b.ToTable("Vehicles", (string)null);
                 });
 
+            modelBuilder.Entity("CarScanner.Domain.Aggregates.VehicleImportAggregate.Entities.VehicleImportItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CommittedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("CreatedVehicleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EditedJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ExtractedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ExtractionAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<decimal?>("ItemCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<Guid>("JobId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RawExtractedJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("VehicleImportItems", (string)null);
+                });
+
+            modelBuilder.Entity("CarScanner.Domain.Aggregates.VehicleImportAggregate.VehicleImportJob", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DeletedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("EstimatedCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int?>("EstimatedItemCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(1024)
+                        .HasColumnType("nvarchar(1024)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ModifiedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ReservationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("VehicleImportJobs", (string)null);
+                });
+
             modelBuilder.Entity("CarScanner.Domain.Aggregates.ApplicationUserAggregate.ApplicationUser", b =>
                 {
                     b.OwnsOne("CarScanner.Domain.Aggregates.ApplicationUserAggregate.ValueObjects.Address", "Address", b1 =>
@@ -1653,6 +1774,15 @@ namespace CarScanner.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CarScanner.Domain.Aggregates.VehicleImportAggregate.Entities.VehicleImportItem", b =>
+                {
+                    b.HasOne("CarScanner.Domain.Aggregates.VehicleImportAggregate.VehicleImportJob", null)
+                        .WithMany("Items")
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("CarScanner.Domain.Aggregates.ApplicationUserAggregate.ApplicationUser", b =>
                 {
                     b.Navigation("Tokens");
@@ -1676,6 +1806,11 @@ namespace CarScanner.Persistence.Migrations
             modelBuilder.Entity("CarScanner.Domain.Aggregates.VehicleAggregate.Vehicle", b =>
                 {
                     b.Navigation("Images");
+                });
+
+            modelBuilder.Entity("CarScanner.Domain.Aggregates.VehicleImportAggregate.VehicleImportJob", b =>
+                {
+                    b.Navigation("Items");
                 });
 #pragma warning restore 612, 618
         }

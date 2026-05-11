@@ -22,6 +22,13 @@ public interface IBillingService
         string feature,
         CancellationToken cancellationToken = default);
 
+    Task<Result<BillingTicket>> ReserveAmountAsync(
+        decimal amount,
+        string model,
+        string feature,
+        Guid? relatedEntityId,
+        CancellationToken cancellationToken = default);
+
     Task<Result> CommitAsync(
         BillingTicket ticket,
         TokenUsage? usage,
@@ -30,6 +37,11 @@ public interface IBillingService
 
     Task<Result> RefundAsync(
         BillingTicket ticket,
+        string? errorContext,
+        CancellationToken cancellationToken = default);
+
+    Task<Result> ReleaseReservationAsync(
+        Guid reservationId,
         string? errorContext,
         CancellationToken cancellationToken = default);
 

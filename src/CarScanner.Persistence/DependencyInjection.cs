@@ -12,6 +12,7 @@ using CarScanner.Domain.Aggregates.RentalAggregate.Repository;
 using CarScanner.Domain.Aggregates.ServiceBookAggregate.Repository;
 using CarScanner.Domain.Aggregates.TenantAggregate.Repository;
 using CarScanner.Domain.Aggregates.VehicleAggregate.Repository;
+using CarScanner.Domain.Aggregates.VehicleImportAggregate.Repository;
 using CarScanner.Persistence.Repositories;
 using CarScanner.SharedKernel.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -55,6 +56,7 @@ public static class DependencyInjection
         services.AddScoped<IServiceRecordRepository, ServiceRecordRepository>();
         services.AddScoped<IMaintenanceReminderRepository, MaintenanceReminderRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<IVehicleImportJobRepository, VehicleImportJobRepository>();
 
         services.AddSingleton<IPricingCalculator, PricingCalculator>();
 
