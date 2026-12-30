@@ -1,0 +1,162 @@
+/* CarScanner — Premium Dark Design Tokens
+   Ported from design bundle: carscanner/project/tokens.css */
+
+:root {
+  /* Background layers — nearly-black with subtle cool tint */
+  --bg-0: #0A0B0D;
+  --bg-1: #121418;
+  --bg-2: #181B20;
+  --bg-3: #21252C;
+  --bg-4: #2A2F38;
+
+  /* Borders */
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.14);
+
+  /* Text */
+  --text-primary: #F5F6F8;
+  --text-secondary: #A8ADB8;
+  --text-tertiary: #6B7280;
+  --text-quaternary: #4A5060;
+
+  /* Accent — "signal lime" */
+  --accent: #D8FF3C;
+  --accent-soft: rgba(216, 255, 60, 0.14);
+  --accent-ink: #0A0B0D;
+
+  /* Status */
+  --status-pending: #F5A623;
+  --status-pending-soft: rgba(245, 166, 35, 0.14);
+  --status-active: #3BD4A0;
+  --status-active-soft: rgba(59, 212, 160, 0.14);
+  --status-danger: #FF5C5C;
+  --status-danger-soft: rgba(255, 92, 92, 0.14);
+  --status-info: #5B9FFF;
+  --status-info-soft: rgba(91, 159, 255, 0.14);
+  --status-neutral: #8A8F9B;
+  --status-neutral-soft: rgba(138, 143, 155, 0.14);
+
+  /* Severity */
+  --sev-minor: #F5D04A;
+  --sev-moderate: #FF9A3C;
+  --sev-severe: #FF5C5C;
+
+  /* Radii */
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.55);
+
+  /* Typography */
+  --font-display: 'Inter Tight', 'SF Pro Display', -apple-system, system-ui, sans-serif;
+  --font-text: 'Inter', 'SF Pro Text', -apple-system, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* ─── Map to Ionic CSS variables ─── */
+  --ion-font-family: var(--font-text);
+  --ion-background-color: var(--bg-0);
+  --ion-background-color-rgb: 10, 11, 13;
+  --ion-text-color: var(--text-primary);
+  --ion-text-color-rgb: 245, 246, 248;
+
+  --ion-color-step-50:  #121418;
+  --ion-color-step-100: #181B20;
+  --ion-color-step-150: #1e2128;
+  --ion-color-step-200: #21252C;
+  --ion-color-step-250: #262a32;
+  --ion-color-step-300: #2A2F38;
+  --ion-color-step-350: #303541;
+  --ion-color-step-400: #363c49;
+  --ion-color-step-450: #3d4351;
+  --ion-color-step-500: #4A5060;
+  --ion-color-step-550: #5a6170;
+  --ion-color-step-600: #6B7280;
+  --ion-color-step-650: #7a818e;
+  --ion-color-step-700: #8A8F9B;
+  --ion-color-step-750: #969ba6;
+  --ion-color-step-800: #A8ADB8;
+  --ion-color-step-850: #bfc3cb;
+  --ion-color-step-900: #d5d8de;
+  --ion-color-step-950: #F5F6F8;
+
+  --ion-item-background: var(--bg-2);
+  --ion-card-background: var(--bg-2);
+  --ion-toolbar-background: var(--bg-1);
+  --ion-tab-bar-background: var(--bg-1);
+  --ion-tab-bar-color: var(--text-tertiary);
+  --ion-tab-bar-color-selected: var(--text-primary);
+
+  --ion-border-color: var(--border);
+
+  /* Primary → signal lime */
+  --ion-color-primary: var(--accent);
+  --ion-color-primary-rgb: 216, 255, 60;
+  --ion-color-primary-contrast: var(--accent-ink);
+  --ion-color-primary-contrast-rgb: 10, 11, 13;
+  --ion-color-primary-shade: #bfe035;
+  --ion-color-primary-tint: #dcff52;
+
+  --ion-color-secondary: var(--status-info);
+  --ion-color-secondary-rgb: 91, 159, 255;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #508ce0;
+  --ion-color-secondary-tint: #6ba9ff;
+
+  --ion-color-tertiary: #9B8CFF;
+  --ion-color-tertiary-rgb: 155, 140, 255;
+  --ion-color-tertiary-contrast: #ffffff;
+  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
+  --ion-color-tertiary-shade: #887be0;
+  --ion-color-tertiary-tint: #a598ff;
+
+  --ion-color-success: var(--status-active);
+  --ion-color-success-rgb: 59, 212, 160;
+  --ion-color-success-contrast: #0A0B0D;
+  --ion-color-success-contrast-rgb: 10, 11, 13;
+  --ion-color-success-shade: #34bb8d;
+  --ion-color-success-tint: #4fd8aa;
+
+  --ion-color-warning: var(--status-pending);
+  --ion-color-warning-rgb: 245, 166, 35;
+  --ion-color-warning-contrast: #0A0B0D;
+  --ion-color-warning-contrast-rgb: 10, 11, 13;
+  --ion-color-warning-shade: #d8921f;
+  --ion-color-warning-tint: #f6af39;
+
+  --ion-color-danger: var(--status-danger);
+  --ion-color-danger-rgb: 255, 92, 92;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #e05151;
+  --ion-color-danger-tint: #ff6c6c;
+
+  --ion-color-medium: var(--status-neutral);
+  --ion-color-medium-rgb: 138, 143, 155;
+  --ion-color-medium-contrast: #ffffff;
+  --ion-color-medium-contrast-rgb: 255, 255, 255;
+  --ion-color-medium-shade: #797d88;
+  --ion-color-medium-tint: #969ba5;
+
+  --ion-color-light: var(--bg-3);
+  --ion-color-light-rgb: 33, 37, 44;
+  --ion-color-light-contrast: var(--text-primary);
+  --ion-color-light-contrast-rgb: 245, 246, 248;
+  --ion-color-light-shade: var(--bg-2);
+  --ion-color-light-tint: var(--bg-4);
+
+  --ion-color-dark: var(--text-primary);
+  --ion-color-dark-rgb: 245, 246, 248;
+  --ion-color-dark-contrast: var(--bg-0);
+  --ion-color-dark-contrast-rgb: 10, 11, 13;
+  --ion-color-dark-shade: #d5d8de;
+  --ion-color-dark-tint: #ffffff;
+}
