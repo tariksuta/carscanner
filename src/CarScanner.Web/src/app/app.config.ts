@@ -58,6 +58,12 @@ import {
   Star,
   Info,
   DollarSign,
+  CloudUpload,
+  Link2,
+  Calculator,
+  Play,
+  ArrowRight,
+  Loader2,
 } from 'lucide-angular';
 
 import { routes } from './app.routes';
@@ -128,6 +134,12 @@ export const appConfig: ApplicationConfig = {
         Star,
         Info,
         DollarSign,
+        CloudUpload,
+        Link: Link2,
+        Calculator,
+        Play,
+        ArrowRight,
+        'Loader-2': Loader2,
       }),
     },
   ],

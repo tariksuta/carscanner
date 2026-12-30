@@ -29,6 +29,9 @@ public sealed class VehicleImportHostedService(
     private const int MaxJobsPerTick = 5;
     private const int MaxAttemptsPerItem = 5;
 
+    private static readonly System.Text.Json.JsonSerializerOptions JsonOptions =
+        new(System.Text.Json.JsonSerializerDefaults.Web);
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         logger.LogInformation("VehicleImportHostedService started.");
@@ -175,7 +178,7 @@ public sealed class VehicleImportHostedService(
             return;
         }
 
-        var json = System.Text.Json.JsonSerializer.Serialize(outcome.Vehicle);
+        var json = System.Text.Json.JsonSerializer.Serialize(outcome.Vehicle, JsonOptions);
         var cost = EstimateCostFromUsage(outcome.Usage);
         var apply = job.ApplyItemExtraction(itemId, json, cost, DateTime.UtcNow);
         if (apply.IsFailure)

@@ -12,6 +12,14 @@ interface BranchFormState {
   address: string;
 }
 
+type RequiredField = 'name' | 'city';
+
+const REQUIRED_MSG = 'Obavezno polje';
+const FIELD_LABELS: Record<RequiredField, string> = {
+  name: 'Naziv',
+  city: 'Grad',
+};
+
 @Component({
   selector: 'app-branch-form',
   standalone: true,
@@ -22,7 +30,8 @@ interface BranchFormState {
       [title]="mode() === 'edit' ? 'Uredi poslovnicu' : 'Nova poslovnica'"
       [subtitle]="mode() === 'edit' ? 'Ažuriraj podatke poslovnice' : 'Dodaj novu poslovnicu u sistem'"
       [submitLabel]="mode() === 'edit' ? 'Sačuvaj izmjene' : 'Kreiraj poslovnicu'"
-      [submitDisabled]="!canSubmit() || submitting()"
+      [submitDisabled]="submitting()"
+      [errors]="errors()"
       [statusLabel]="mode() === 'edit' ? 'Izmjena' : null"
       statusVariant="info"
       (submitted)="submit()"
@@ -31,10 +40,10 @@ interface BranchFormState {
       <section class="cs-card cs-pad">
         <h3 class="cs-sect-title">Podaci poslovnice</h3>
         <div class="cs-2col">
-          <app-form-field label="Naziv" [required]="true" hint="npr. Baščaršija">
+          <app-form-field label="Naziv" [required]="true" hint="npr. Baščaršija" [error]="errorFor('name')">
             <input type="text" [value]="state().name" (input)="upd('name', $any($event.target).value)" />
           </app-form-field>
-          <app-form-field label="Grad" [required]="true" hint="npr. Sarajevo">
+          <app-form-field label="Grad" [required]="true" hint="npr. Sarajevo" [error]="errorFor('city')">
             <input type="text" [value]="state().city" (input)="upd('city', $any($event.target).value)" />
           </app-form-field>
         </div>
@@ -90,6 +99,7 @@ export class BranchFormComponent implements OnInit {
   private readonly router = inject(Router);
 
   readonly submitting = signal(false);
+  readonly submitted = signal(false);
 
   readonly state = signal<BranchFormState>({
     name: '',
@@ -97,10 +107,25 @@ export class BranchFormComponent implements OnInit {
     address: '',
   });
 
-  readonly canSubmit = computed(() => {
+  private readonly missingRequired = computed<Set<RequiredField>>(() => {
     const s = this.state();
-    return !!s.name.trim() && !!s.city.trim();
+    const missing = new Set<RequiredField>();
+    if (!s.name.trim()) missing.add('name');
+    if (!s.city.trim()) missing.add('city');
+    return missing;
   });
+
+  readonly canSubmit = computed(() => this.missingRequired().size === 0);
+
+  readonly errors = computed<string[]>(() => {
+    if (!this.submitted()) return [];
+    return [...this.missingRequired()].map((f) => `${FIELD_LABELS[f]}: ${REQUIRED_MSG.toLowerCase()}`);
+  });
+
+  errorFor(field: RequiredField): string | null {
+    if (!this.submitted()) return null;
+    return this.missingRequired().has(field) ? REQUIRED_MSG : null;
+  }
 
   ngOnInit(): void {
     const b = this.branch();
@@ -118,6 +143,7 @@ export class BranchFormComponent implements OnInit {
   }
 
   submit(): void {
+    this.submitted.set(true);
     if (!this.canSubmit() || this.submitting()) return;
     const s = this.state();
     const address = s.address.trim() || undefined;

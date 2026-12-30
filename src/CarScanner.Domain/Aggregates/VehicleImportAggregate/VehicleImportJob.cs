@@ -189,7 +189,7 @@ public sealed class VehicleImportJob : AggregateRoot, ITenantEntity
 
     public Result ApplyItemEdit(Guid itemId, string editedJson)
     {
-        if (Status != VehicleImportJobStatus.ReadyForReview)
+        if (!IsReviewPhase())
             return Result.Failure(VehicleImportDomainErrors.InvalidStateTransition);
 
         if (string.IsNullOrWhiteSpace(editedJson))
@@ -208,7 +208,7 @@ public sealed class VehicleImportJob : AggregateRoot, ITenantEntity
 
     public Result RejectItem(Guid itemId)
     {
-        if (Status != VehicleImportJobStatus.ReadyForReview)
+        if (!IsReviewPhase())
             return Result.Failure(VehicleImportDomainErrors.InvalidStateTransition);
 
         var item = _items.FirstOrDefault(i => i.Id == itemId);
@@ -224,7 +224,7 @@ public sealed class VehicleImportJob : AggregateRoot, ITenantEntity
 
     public Result MarkItemCommitted(Guid itemId, Guid vehicleId, DateTime nowUtc)
     {
-        if (Status != VehicleImportJobStatus.ReadyForReview)
+        if (!IsReviewPhase())
             return Result.Failure(VehicleImportDomainErrors.InvalidStateTransition);
 
         var item = _items.FirstOrDefault(i => i.Id == itemId);
@@ -240,7 +240,7 @@ public sealed class VehicleImportJob : AggregateRoot, ITenantEntity
 
     public Result FinalizeCommit(DateTime nowUtc)
     {
-        if (Status != VehicleImportJobStatus.ReadyForReview)
+        if (!IsReviewPhase())
             return Result.Failure(VehicleImportDomainErrors.InvalidStateTransition);
 
         var committed = _items.Count(i => i.Status == VehicleImportItemStatus.Committed);
@@ -248,14 +248,25 @@ public sealed class VehicleImportJob : AggregateRoot, ITenantEntity
             i.Status is VehicleImportItemStatus.Rejected or VehicleImportItemStatus.Failed);
         var pendingReviewable = _items.Count(i => i.IsReviewable);
 
-        if (committed == 0 && pendingReviewable == 0)
+        // If there are still items the tenant can edit/commit, do not advance state —
+        // stay in the current review phase so the wizard can retry.
+        if (pendingReviewable > 0 && committed == 0)
+            return Result.Success();
+
+        if (pendingReviewable > 0)
+            Status = VehicleImportJobStatus.PartiallyCommitted;
+        else if (committed == 0)
             Status = VehicleImportJobStatus.Cancelled;
-        else if (rejected > 0 || pendingReviewable > 0)
+        else if (rejected > 0)
             Status = VehicleImportJobStatus.PartiallyCommitted;
         else
             Status = VehicleImportJobStatus.Committed;
 
-        CompletedAtUtc = nowUtc;
+        if (Status is VehicleImportJobStatus.Committed
+                   or VehicleImportJobStatus.Cancelled)
+        {
+            CompletedAtUtc = nowUtc;
+        }
 
         RaiseDomainEvent(new VehicleImportCompletedDomainEvent(
             Id,
@@ -266,6 +277,10 @@ public sealed class VehicleImportJob : AggregateRoot, ITenantEntity
 
         return Result.Success();
     }
+
+    private bool IsReviewPhase() =>
+        Status is VehicleImportJobStatus.ReadyForReview
+                or VehicleImportJobStatus.PartiallyCommitted;
 
     public Result Cancel(DateTime nowUtc)
     {

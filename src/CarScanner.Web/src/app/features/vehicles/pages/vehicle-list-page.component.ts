@@ -29,6 +29,9 @@ type VehicleView = 'grid' | 'list';
         </div>
         <div class="cs-head-actions">
           <app-segmented [value]="view()" [options]="viewOptions" (changed)="view.set($event)" />
+          <button type="button" class="cs-btn-secondary" (click)="onImport()">
+            <lucide-icon name="cloud-upload" [size]="15" /> Importuj sa weba
+          </button>
           <button type="button" class="cs-btn-primary" (click)="onCreate()">
             <lucide-icon name="plus" [size]="15" /> Dodaj vozilo
           </button>
@@ -117,6 +120,23 @@ type VehicleView = 'grid' | 'list';
         font-weight: 600;
         cursor: pointer;
       }
+      .cs-btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 14px;
+        border-radius: 9px;
+        background: var(--cs-bg-2);
+        border: 1px solid var(--cs-border);
+        color: var(--cs-text-primary);
+        font-family: var(--font-text);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .cs-btn-secondary:hover {
+        background: var(--cs-bg-3);
+      }
       .cs-search {
         position: relative;
         display: inline-flex;
@@ -187,5 +207,9 @@ export class VehicleListPageComponent implements OnInit {
 
   onCreate(): void {
     this.router.navigate(['/vehicles', 'new']);
+  }
+
+  onImport(): void {
+    this.router.navigate(['/vehicle-imports', 'new']);
   }
 }

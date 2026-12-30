@@ -30,6 +30,14 @@ export const routes: Routes = [
         data: { breadcrumb: 'Vehicles' },
       },
       {
+        path: 'vehicle-imports',
+        loadChildren: () =>
+          import('./features/vehicle-import/vehicle-import.routes').then(
+            (m) => m.VEHICLE_IMPORT_ROUTES,
+          ),
+        data: { breadcrumb: 'Importi vozila' },
+      },
+      {
         path: 'clients',
         loadChildren: () =>
           import('./features/clients/clients.routes').then((m) => m.CLIENT_ROUTES),

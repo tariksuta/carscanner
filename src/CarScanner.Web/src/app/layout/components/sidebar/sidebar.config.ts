@@ -26,6 +26,7 @@ const TENANT_GROUPS: NavGroup[] = [
     label: 'Flota',
     items: [
       { label: 'Vozila', icon: 'car', route: '/vehicles' },
+      { label: 'Importi vozila', icon: 'cloud-upload', route: '/vehicle-imports' },
       { label: 'Klijenti', icon: 'users', route: '/clients' },
       { label: 'Zaposlenici', icon: 'user-cog', route: '/employees' },
     ],

@@ -14,7 +14,14 @@ public sealed class VehicleImageProvisioner(
 {
     private const int MaxBodyBytes = 8 * 1024 * 1024;
     private const string ContainerName = "vehicle-images";
+    private const string UserAgent =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+        "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
+    private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tiff", ".avif"
+    };
 
     public async Task<string?> ProvisionAsync(
         Guid vehicleId,
@@ -29,7 +36,14 @@ public sealed class VehicleImageProvisioner(
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             cts.CancelAfter(Timeout);
 
-            using var response = await httpClient.GetAsync(sourceImageUrl,
+            using var request = new HttpRequestMessage(HttpMethod.Get, sourceImageUrl);
+            request.Headers.UserAgent.ParseAdd(UserAgent);
+            request.Headers.Accept.ParseAdd("image/avif,image/webp,image/apng,image/*,*/*;q=0.8");
+            // Refer to the host's own homepage so hotlink protection passes.
+            var referer = $"{sourceImageUrl.Scheme}://{sourceImageUrl.Host}/";
+            request.Headers.Referrer = new Uri(referer);
+
+            using var response = await httpClient.SendAsync(request,
                 HttpCompletionOption.ResponseHeadersRead, cts.Token);
 
             if (!response.IsSuccessStatusCode)
@@ -41,7 +55,8 @@ public sealed class VehicleImageProvisioner(
             }
 
             var contentType = response.Content.Headers.ContentType?.MediaType;
-            if (contentType is null || !contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+            var looksLikeImage = IsImageContentType(contentType) || HasImageExtension(sourceImageUrl);
+            if (!looksLikeImage)
             {
                 logger.LogInformation(
                     "Skipping non-image content-type {ContentType} for {Url}",
@@ -93,5 +108,20 @@ public sealed class VehicleImageProvisioner(
             logger.LogWarning(ex, "Image provisioning failed for {Url}", sourceImageUrl);
             return null;
         }
+    }
+
+    private static bool IsImageContentType(string? contentType) =>
+        contentType is not null
+        && (contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)
+            || contentType.Equals("application/octet-stream", StringComparison.OrdinalIgnoreCase)
+            || contentType.Equals("binary/octet-stream", StringComparison.OrdinalIgnoreCase));
+
+    private static bool HasImageExtension(Uri url)
+    {
+        var path = url.AbsolutePath;
+        var dot = path.LastIndexOf('.');
+        if (dot < 0 || dot >= path.Length - 1) return false;
+        var ext = path[dot..];
+        return ImageExtensions.Contains(ext);
     }
 }

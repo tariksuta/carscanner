@@ -123,10 +123,10 @@ interface WizardState {
           <!-- STEP 3: DATES + LOCATIONS -->
           @case (2) {
             <div class="cs-card cs-pad cs-2col">
-              <app-form-field label="Preuzimanje" [required]="true">
+              <app-form-field label="Preuzimanje" [required]="true" [error]="pickupError()">
                 <input type="datetime-local" [value]="state().pickupAt" (input)="update('pickupAt', $any($event.target).value)" />
               </app-form-field>
-              <app-form-field label="Povrat" [required]="true">
+              <app-form-field label="Povrat" [required]="true" [error]="returnError()">
                 <input type="datetime-local" [value]="state().returnAt" (input)="update('returnAt', $any($event.target).value)" />
               </app-form-field>
               <app-form-field label="Lokacija preuzimanja">
@@ -631,6 +631,19 @@ export class RentalCreatePageComponent implements OnInit {
     return this.state().dailyRate * this.numDays() - this.discountAmt();
   });
 
+  readonly pickupError = computed<string | null>(() =>
+    this.state().pickupAt ? null : 'Obavezno polje',
+  );
+
+  readonly returnError = computed<string | null>(() => {
+    const s = this.state();
+    if (!s.returnAt) return 'Obavezno polje';
+    if (!s.pickupAt) return null;
+    return new Date(s.returnAt) > new Date(s.pickupAt)
+      ? null
+      : 'Povrat mora biti nakon preuzimanja';
+  });
+
   readonly canAdvance = computed(() => {
     const s = this.state();
     switch (this.current()) {
@@ -639,7 +652,7 @@ export class RentalCreatePageComponent implements OnInit {
       case 1:
         return !!s.vehicleId;
       case 2:
-        return !!s.pickupAt && !!s.returnAt && new Date(s.returnAt) > new Date(s.pickupAt);
+        return !this.pickupError() && !this.returnError();
       case 3:
         return s.deposit >= 0;
       default:

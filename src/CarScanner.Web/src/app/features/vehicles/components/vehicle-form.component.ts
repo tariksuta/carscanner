@@ -36,6 +36,7 @@ const SWATCHES = ['#0A0B0D', '#C9CDD3', '#1F2A44', '#FF5C5C', '#EAEAEC', '#1B5E3
 
 const VIN_RE = /^[A-HJ-NPR-Z0-9]{17}$/;
 const PLATE_RE = /^[A-Z0-9]{3}-[A-Z0-9]-[A-Z0-9]{3}$/;
+const REQUIRED_MSG = 'Obavezno polje';
 
 function formatPlate(raw: string): string {
   const cleaned = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7);
@@ -55,6 +56,7 @@ function formatPlate(raw: string): string {
       [subtitle]="mode() === 'edit' ? 'Ažuriraj informacije o vozilu' : 'Unesi podatke za novo vozilo u floti'"
       [submitLabel]="mode() === 'edit' ? 'Sačuvaj izmjene' : 'Dodaj vozilo'"
       [submitDisabled]="submitting()"
+      [errors]="errors()"
       [statusLabel]="mode() === 'edit' ? 'Izmjena' : null"
       statusVariant="info"
       (submitted)="submit()"
@@ -63,13 +65,13 @@ function formatPlate(raw: string): string {
       <section class="cs-card cs-pad">
         <h3 class="cs-sect-title">Osnovni podaci</h3>
         <div class="cs-2col">
-          <app-form-field label="Proizvođač" [required]="true">
+          <app-form-field label="Proizvođač" [required]="true" [error]="errorFor('brand')">
             <input type="text" [value]="state().brand" (input)="upd('brand', $any($event.target).value)" />
           </app-form-field>
-          <app-form-field label="Model" [required]="true">
+          <app-form-field label="Model" [required]="true" [error]="errorFor('model')">
             <input type="text" [value]="state().model" (input)="upd('model', $any($event.target).value)" />
           </app-form-field>
-          <app-form-field label="Godina" [required]="true">
+          <app-form-field label="Godina" [required]="true" [error]="errorFor('year')">
             <input type="number" [value]="state().year" (input)="updNum('year', $event)" />
           </app-form-field>
           <app-form-field
@@ -334,9 +336,28 @@ export class VehicleFormComponent implements OnInit {
 
   readonly plateError = computed(() => {
     const p = this.state().licensePlate;
-    if (!p) return this.submitted() ? 'Registarska oznaka je obavezna.' : null;
+    if (!p) return this.submitted() ? REQUIRED_MSG : null;
     if (!PLATE_RE.test(p)) return 'Format: XXX-X-XXX (npr. 123-K-456).';
     return null;
+  });
+
+  errorFor(field: 'brand' | 'model' | 'year'): string | null {
+    if (!this.submitted()) return null;
+    const s = this.state();
+    if (field === 'year') return s.year ? null : REQUIRED_MSG;
+    return s[field].trim() ? null : REQUIRED_MSG;
+  }
+
+  readonly errors = computed<string[]>(() => {
+    if (!this.submitted()) return [];
+    const s = this.state();
+    const out: string[] = [];
+    if (!s.brand.trim()) out.push('Proizvođač: obavezno polje');
+    if (!s.model.trim()) out.push('Model: obavezno polje');
+    if (!s.year) out.push('Godina: obavezno polje');
+    if (this.plateError()) out.push(`Registarska tablica: ${this.plateError()}`);
+    if (this.vinError()) out.push(`VIN: ${this.vinError()}`);
+    return out;
   });
 
   readonly vinError = computed(() => {

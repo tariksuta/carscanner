@@ -10,6 +10,8 @@ public sealed class UpdateImportItemCommandHandler(
     IVehicleImportJobRepository repository)
     : ICommandHandler<UpdateImportItemCommand, Result>
 {
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
     public async Task<Result> Handle(
         UpdateImportItemCommand request,
         CancellationToken cancellationToken)
@@ -18,7 +20,7 @@ public sealed class UpdateImportItemCommandHandler(
         if (job is null)
             return Result.Failure(VehicleImportDomainErrors.NotFound(request.JobId));
 
-        var payloadJson = JsonSerializer.Serialize(request.Payload);
+        var payloadJson = JsonSerializer.Serialize(request.Payload, JsonOptions);
         return job.ApplyItemEdit(request.ItemId, payloadJson);
     }
 }

@@ -59,7 +59,7 @@ public static class DependencyInjection
 
         services.AddScoped<MockVehicleDamageAnalyzer>();
 
-        var useRealAI = configuration.GetSection("OpenAI:Enabled").Value == "true";
+        var useRealAI = bool.TryParse(configuration["OpenAI:Enabled"], out var enabled) && enabled;
         if (useRealAI)
         {
             services.AddHttpClient<OpenAIVehicleDamageAnalyzer>();
