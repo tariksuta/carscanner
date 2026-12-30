@@ -11,7 +11,6 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { LucideAngularModule } from 'lucide-angular';
 import { ServiceBookService } from '../services/service-book.service';
 import { VehicleService } from '../../vehicles/services/vehicle.service';
 import {
@@ -21,6 +20,8 @@ import {
   UpdateServiceRecordRequest,
 } from '../models/service-book.model';
 import { Vehicle } from '../../vehicles/models/vehicle.model';
+import { FormShellComponent } from '../../../shared/components/form-shell/form-shell.component';
+import { FormFieldComponent } from '../../../shared/components/form-field/form-field.component';
 
 interface FormState {
   vehicleId: string;
@@ -34,227 +35,177 @@ interface FormState {
   workshopContact: string;
 }
 
+type RequiredField = 'vehicleId' | 'serviceDate' | 'mileageAtService' | 'cost';
+
+const REQUIRED_MSG = 'Obavezno polje';
+const NEGATIVE_MSG = 'Ne može biti negativno';
+const FIELD_LABELS: Record<RequiredField, string> = {
+  vehicleId: 'Vozilo',
+  serviceDate: 'Datum servisa',
+  mileageAtService: 'Kilometraža',
+  cost: 'Cijena',
+};
+
 @Component({
   selector: 'app-service-record-form',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, LucideAngularModule],
+  imports: [CommonModule, FormsModule, FormShellComponent, FormFieldComponent],
   template: `
-    <form class="cs-page" (submit)="onSubmit($event)">
-      <header class="cs-page-head">
-        <div>
-          <h1 class="cs-page-title">{{ isEdit() ? 'Uredi servis' : 'Dodaj servis' }}</h1>
-          <p class="cs-page-sub">Unesi detalje o izvršenom servisu vozila</p>
-        </div>
-        <div class="cs-actions">
-          <button type="button" class="cs-btn-secondary" (click)="onCancel()">Otkaži</button>
-          <button type="submit" class="cs-btn-primary" [disabled]="submitting() || !canSubmit()">
-            <lucide-icon name="save" [size]="14" />
-            {{ submitting() ? 'Spremanje…' : 'Spremi' }}
-          </button>
-        </div>
-      </header>
-
+    <app-form-shell
+      [title]="isEdit() ? 'Uredi servis' : 'Dodaj servis'"
+      subtitle="Unesi detalje o izvršenom servisu vozila"
+      [submitLabel]="submitting() ? 'Spremanje…' : 'Spremi'"
+      [submitDisabled]="submitting()"
+      [errors]="errors()"
+      [statusLabel]="isEdit() ? 'Izmjena' : null"
+      statusVariant="info"
+      (submitted)="onSubmit()"
+      (cancelled)="onCancel()"
+    >
       @if (errorMessage()) {
-        <div class="cs-error">{{ errorMessage() }}</div>
+        <div class="cs-server-error">{{ errorMessage() }}</div>
       }
 
-      <div class="cs-card">
-        <div class="cs-grid">
-          <label class="cs-field">
-            <span>Vozilo *</span>
-            <select [ngModel]="state().vehicleId" name="vehicleId"
-                    [disabled]="isEdit()"
-                    (ngModelChange)="onVehicleChange($event)" required>
+      <section class="cs-card cs-pad">
+        <h3 class="cs-sect-title">Detalji servisa</h3>
+        <div class="cs-2col">
+          <app-form-field label="Vozilo" [required]="true" [error]="errorFor('vehicleId')">
+            <select
+              [ngModel]="state().vehicleId"
+              name="vehicleId"
+              [disabled]="isEdit()"
+              (ngModelChange)="onVehicleChange($event)"
+            >
               <option value="">— odaberi vozilo —</option>
               @for (v of vehicles(); track v.id) {
                 <option [value]="v.id">{{ v.brand }} {{ v.model }} ({{ v.licensePlate }})</option>
               }
             </select>
-          </label>
+          </app-form-field>
 
-          <label class="cs-field">
-            <span>Tip servisa *</span>
-            <select [ngModel]="state().type" name="type"
-                    (ngModelChange)="upd('type', +$event)" required>
+          <app-form-field label="Tip servisa" [required]="true">
+            <select [ngModel]="state().type" name="type" (ngModelChange)="upd('type', +$event)">
               @for (opt of typeOptions; track opt.value) {
                 <option [value]="opt.value">{{ opt.label }}</option>
               }
             </select>
-          </label>
+          </app-form-field>
 
-          <label class="cs-field">
-            <span>Datum servisa *</span>
-            <input type="date" [ngModel]="state().serviceDate" name="serviceDate"
-                   (ngModelChange)="upd('serviceDate', $event)" required />
-          </label>
+          <app-form-field label="Datum servisa" [required]="true" [error]="errorFor('serviceDate')">
+            <input
+              type="date"
+              [ngModel]="state().serviceDate"
+              name="serviceDate"
+              (ngModelChange)="upd('serviceDate', $event)"
+            />
+          </app-form-field>
 
-          <label class="cs-field">
-            <span>
-              Kilometraža (km) *
-              @if (selectedVehicleCurrentMileage() !== null) {
-                <em class="cs-field-hint">trenutno: {{ selectedVehicleCurrentMileage() | number }} km</em>
-              }
-            </span>
-            <input type="number" min="0" [ngModel]="state().mileageAtService" name="mileage"
-                   (ngModelChange)="upd('mileageAtService', +$event)" required />
-          </label>
+          <app-form-field
+            label="Kilometraža (km)"
+            [required]="true"
+            [hint]="mileageHint()"
+            [error]="errorFor('mileageAtService')"
+          >
+            <input
+              type="number"
+              min="0"
+              [ngModel]="state().mileageAtService"
+              name="mileage"
+              (ngModelChange)="upd('mileageAtService', +$event)"
+            />
+          </app-form-field>
 
-          <label class="cs-field">
-            <span>Cijena *</span>
-            <input type="number" min="0" step="0.01" [ngModel]="state().cost" name="cost"
-                   (ngModelChange)="upd('cost', +$event)" required />
-          </label>
+          <app-form-field label="Cijena" [required]="true" [error]="errorFor('cost')">
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              [ngModel]="state().cost"
+              name="cost"
+              (ngModelChange)="upd('cost', +$event)"
+            />
+          </app-form-field>
 
-          <label class="cs-field">
-            <span>Valuta</span>
-            <input type="text" maxlength="3" [ngModel]="state().currency" name="currency"
-                   (ngModelChange)="upd('currency', $event)" />
-          </label>
+          <app-form-field label="Valuta">
+            <input
+              type="text"
+              maxlength="3"
+              [ngModel]="state().currency"
+              name="currency"
+              (ngModelChange)="upd('currency', $event)"
+            />
+          </app-form-field>
 
-          <label class="cs-field cs-field-full">
-            <span>Opis</span>
-            <textarea rows="3" [ngModel]="state().description" name="description"
-                      (ngModelChange)="upd('description', $event)"
-                      placeholder="Šta je urađeno na servisu…"></textarea>
-          </label>
+          <app-form-field label="Opis" class="cs-col-2">
+            <textarea
+              rows="3"
+              [ngModel]="state().description"
+              name="description"
+              (ngModelChange)="upd('description', $event)"
+              placeholder="Šta je urađeno na servisu…"
+            ></textarea>
+          </app-form-field>
 
-          <label class="cs-field">
-            <span>Naziv servisa</span>
-            <input type="text" [ngModel]="state().workshopName" name="workshopName"
-                   (ngModelChange)="upd('workshopName', $event)" />
-          </label>
+          <app-form-field label="Naziv servisa">
+            <input
+              type="text"
+              [ngModel]="state().workshopName"
+              name="workshopName"
+              (ngModelChange)="upd('workshopName', $event)"
+            />
+          </app-form-field>
 
-          <label class="cs-field">
-            <span>Kontakt servisa</span>
-            <input type="text" [ngModel]="state().workshopContact" name="workshopContact"
-                   (ngModelChange)="upd('workshopContact', $event)" />
-          </label>
+          <app-form-field label="Kontakt servisa">
+            <input
+              type="text"
+              [ngModel]="state().workshopContact"
+              name="workshopContact"
+              (ngModelChange)="upd('workshopContact', $event)"
+            />
+          </app-form-field>
         </div>
-      </div>
-    </form>
+      </section>
+    </app-form-shell>
   `,
   styles: [
     `
-      .cs-page {
-        padding: 28px;
-        max-width: 1100px;
-        margin: 0 auto;
-        display: flex;
-        flex-direction: column;
-        gap: 18px;
-      }
-      .cs-page-head {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 12px;
-        flex-wrap: wrap;
-      }
-      .cs-page-title {
-        font-family: var(--font-display);
-        font-size: 22px;
-        font-weight: 700;
-        margin: 0;
-        color: var(--cs-text-primary);
-      }
-      .cs-page-sub {
-        font-size: 13px;
-        color: var(--cs-text-tertiary);
-        margin: 4px 0 0;
-      }
-      .cs-actions {
-        display: flex;
-        gap: 8px;
-      }
-      .cs-btn-primary,
-      .cs-btn-secondary {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 8px 14px;
-        border-radius: 9px;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-      }
-      .cs-btn-primary {
-        background: var(--cs-accent);
-        border: none;
-        color: var(--cs-accent-ink);
-      }
-      .cs-btn-primary:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-      }
-      .cs-btn-secondary {
-        background: var(--cs-bg-2);
-        border: 1px solid var(--cs-border);
-        color: var(--cs-text-primary);
-      }
       .cs-card {
-        background: var(--cs-bg-2);
-        border: 1px solid var(--cs-border);
-        border-radius: 10px;
+        border-radius: 14px;
+        background: var(--cs-bg-1);
+        border: 1px solid var(--cs-border-subtle);
+      }
+      .cs-pad {
         padding: 20px;
       }
-      .cs-grid {
+      .cs-sect-title {
+        font-family: var(--font-display);
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--cs-text-tertiary);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin: 0 0 16px;
+      }
+      .cs-2col {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 14px;
       }
-      .cs-field {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
+      @media (max-width: 700px) {
+        .cs-2col {
+          grid-template-columns: 1fr;
+        }
       }
-      .cs-field-full {
-        grid-column: 1 / -1;
+      .cs-col-2 {
+        grid-column: span 2;
       }
-      .cs-field span {
-        font-size: 12px;
-        color: var(--cs-text-tertiary);
-        font-weight: 600;
-        display: inline-flex;
-        align-items: baseline;
-        gap: 8px;
-      }
-      .cs-field-hint {
-        font-style: normal;
-        font-weight: 500;
-        font-size: 11px;
-        color: var(--cs-accent);
-      }
-      .cs-field input,
-      .cs-field select,
-      .cs-field textarea {
-        background: var(--cs-bg);
-        border: 1px solid var(--cs-border);
-        border-radius: 8px;
-        padding: 9px 10px;
-        font-family: var(--font-text);
-        font-size: 13px;
-        color: var(--cs-text-primary);
-        outline: none;
-        /* Forsira dark native dropdown (Chrome/Edge/Firefox) — bez ovoga
-           browser renderira <option> u svojoj svijetloj temi. */
-        color-scheme: dark;
-      }
-      .cs-field select option {
-        background: var(--cs-bg-2);
-        color: var(--cs-text-primary);
-      }
-      .cs-field input:focus,
-      .cs-field select:focus,
-      .cs-field textarea:focus {
-        border-color: var(--cs-accent);
-      }
-      .cs-error {
-        background: rgba(239, 68, 68, 0.1);
-        border: 1px solid rgba(239, 68, 68, 0.3);
-        color: #ef4444;
-        padding: 12px;
-        border-radius: 8px;
+      .cs-server-error {
+        background: var(--cs-status-danger-soft);
+        border: 1px solid var(--cs-status-danger);
+        color: var(--cs-status-danger);
+        padding: 12px 14px;
+        border-radius: 11px;
         font-size: 13px;
       }
     `,
@@ -282,18 +233,52 @@ export class ServiceRecordFormComponent implements OnInit {
   });
   protected readonly vehicles = signal<Vehicle[]>([]);
   protected readonly submitting = signal(false);
+  protected readonly submitted = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 
   protected readonly isEdit = computed(() => !!this.recordId());
-  protected readonly canSubmit = computed(
-    () => !!this.state().vehicleId && !!this.state().serviceDate && this.state().cost >= 0,
+
+  private fieldError(field: RequiredField): string | null {
+    const s = this.state();
+    switch (field) {
+      case 'vehicleId':
+        return s.vehicleId ? null : REQUIRED_MSG;
+      case 'serviceDate':
+        return s.serviceDate ? null : REQUIRED_MSG;
+      case 'mileageAtService':
+        return s.mileageAtService >= 0 ? null : NEGATIVE_MSG;
+      case 'cost':
+        return s.cost >= 0 ? null : NEGATIVE_MSG;
+    }
+  }
+
+  protected readonly canSubmit = computed<boolean>(() =>
+    (Object.keys(FIELD_LABELS) as RequiredField[]).every((f) => !this.fieldError(f)),
   );
+
+  protected readonly errors = computed<string[]>(() => {
+    if (!this.submitted()) return [];
+    return (Object.keys(FIELD_LABELS) as RequiredField[])
+      .map((f) => ({ f, msg: this.fieldError(f) }))
+      .filter((x) => x.msg)
+      .map((x) => `${FIELD_LABELS[x.f]}: ${x.msg!.toLowerCase()}`);
+  });
+
+  protected errorFor(field: RequiredField): string | null {
+    if (!this.submitted()) return null;
+    return this.fieldError(field);
+  }
 
   protected readonly selectedVehicleCurrentMileage = computed<number | null>(() => {
     const id = this.state().vehicleId;
     if (!id) return null;
     const vehicle = this.vehicles().find((v) => v.id === id);
     return vehicle?.currentMileage ?? null;
+  });
+
+  protected readonly mileageHint = computed<string | null>(() => {
+    const km = this.selectedVehicleCurrentMileage();
+    return km === null ? null : `trenutno: ${km.toLocaleString('bs-BA')} km`;
   });
 
   protected readonly typeOptions = Object.entries(SERVICE_RECORD_TYPE_LABELS).map(([k, v]) => ({
@@ -359,8 +344,8 @@ export class ServiceRecordFormComponent implements OnInit {
     this.state.update((s) => ({ ...s, [key]: value }));
   }
 
-  protected onSubmit(event: Event): void {
-    event.preventDefault();
+  protected onSubmit(): void {
+    this.submitted.set(true);
     if (!this.canSubmit() || this.submitting()) return;
 
     this.submitting.set(true);

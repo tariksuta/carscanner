@@ -69,6 +69,17 @@ export const API_ENDPOINTS = {
     MARK_READ: (id: string) => `/notifications/${id}/mark-read`,
     MARK_ALL_READ: '/notifications/mark-all-read',
   },
+  VEHICLE_IMPORTS: {
+    BASE: '/vehicle-imports',
+    BY_ID: (jobId: string) => `/vehicle-imports/${jobId}`,
+    CONFIRM: (jobId: string) => `/vehicle-imports/${jobId}/confirm`,
+    CANCEL: (jobId: string) => `/vehicle-imports/${jobId}/cancel`,
+    ITEMS: (jobId: string) => `/vehicle-imports/${jobId}/items`,
+    ITEM: (jobId: string, itemId: string) => `/vehicle-imports/${jobId}/items/${itemId}`,
+    REJECT_ITEM: (jobId: string, itemId: string) =>
+      `/vehicle-imports/${jobId}/items/${itemId}/reject`,
+    COMMIT: (jobId: string) => `/vehicle-imports/${jobId}/commit`,
+  },
   PLATFORM: {
     TENANTS: '/platform/tenants',
     TENANT_BY_ID: (id: string) => `/platform/tenants/${id}`,

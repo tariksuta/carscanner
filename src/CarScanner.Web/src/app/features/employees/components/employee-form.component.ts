@@ -21,6 +21,17 @@ interface EmployeeFormState {
   branchId: string;
 }
 
+type RequiredField = 'firstName' | 'lastName' | 'email';
+
+const REQUIRED_MSG = 'Obavezno polje';
+const EMAIL_MSG = 'Neispravan email';
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const FIELD_LABELS: Record<RequiredField, string> = {
+  firstName: 'Ime',
+  lastName: 'Prezime',
+  email: 'Email',
+};
+
 @Component({
   selector: 'app-employee-form',
   standalone: true,
@@ -31,7 +42,8 @@ interface EmployeeFormState {
       [title]="mode() === 'edit' ? 'Uredi zaposlenika' : 'Pozovi u tim'"
       [subtitle]="mode() === 'edit' ? 'Ažuriraj kontakt podatke' : 'Novi član tima će primiti email sa invite linkom'"
       [submitLabel]="mode() === 'edit' ? 'Sačuvaj izmjene' : 'Pošalji pozivnicu'"
-      [submitDisabled]="!canSubmit() || submitting()"
+      [submitDisabled]="submitting()"
+      [errors]="errors()"
       [statusLabel]="mode() === 'edit' ? 'Izmjena' : null"
       statusVariant="info"
       (submitted)="submit()"
@@ -40,13 +52,13 @@ interface EmployeeFormState {
       <section class="cs-card cs-pad">
         <h3 class="cs-sect-title">Lični podaci</h3>
         <div class="cs-2col">
-          <app-form-field label="Ime" [required]="true">
+          <app-form-field label="Ime" [required]="true" [error]="errorFor('firstName')">
             <input type="text" [value]="state().firstName" (input)="upd('firstName', $any($event.target).value)" />
           </app-form-field>
-          <app-form-field label="Prezime" [required]="true">
+          <app-form-field label="Prezime" [required]="true" [error]="errorFor('lastName')">
             <input type="text" [value]="state().lastName" (input)="upd('lastName', $any($event.target).value)" />
           </app-form-field>
-          <app-form-field label="Email" [required]="true">
+          <app-form-field label="Email" [required]="true" [error]="errorFor('email')">
             <input type="email" [disabled]="mode() === 'edit'" [value]="state().email" (input)="upd('email', $any($event.target).value)" />
           </app-form-field>
           <app-form-field label="Telefon">
@@ -107,6 +119,7 @@ export class EmployeeFormComponent implements OnInit {
   private readonly router = inject(Router);
 
   readonly submitting = signal(false);
+  readonly submitted = signal(false);
   readonly branches = signal<Branch[]>([]);
 
   readonly state = signal<EmployeeFormState>({
@@ -117,10 +130,32 @@ export class EmployeeFormComponent implements OnInit {
     branchId: '',
   });
 
-  readonly canSubmit = computed(() => {
+  private fieldError(field: RequiredField): string | null {
     const s = this.state();
-    return !!s.firstName.trim() && !!s.lastName.trim() && !!s.email.trim();
+    if (field === 'email') {
+      const email = s.email.trim();
+      if (!email) return REQUIRED_MSG;
+      return EMAIL_RE.test(email) ? null : EMAIL_MSG;
+    }
+    return s[field].trim() ? null : REQUIRED_MSG;
+  }
+
+  readonly canSubmit = computed<boolean>(() =>
+    (['firstName', 'lastName', 'email'] as const).every((f) => !this.fieldError(f)),
+  );
+
+  readonly errors = computed<string[]>(() => {
+    if (!this.submitted()) return [];
+    return (['firstName', 'lastName', 'email'] as const)
+      .map((f) => ({ f, msg: this.fieldError(f) }))
+      .filter((x) => x.msg)
+      .map((x) => `${FIELD_LABELS[x.f]}: ${x.msg!.toLowerCase()}`);
   });
+
+  errorFor(field: RequiredField): string | null {
+    if (!this.submitted()) return null;
+    return this.fieldError(field);
+  }
 
   ngOnInit(): void {
     this.branchSvc.getAll(true).subscribe({
@@ -144,6 +179,7 @@ export class EmployeeFormComponent implements OnInit {
   }
 
   submit(): void {
+    this.submitted.set(true);
     if (!this.canSubmit() || this.submitting()) return;
     const s = this.state();
     const branchId = s.branchId || undefined;

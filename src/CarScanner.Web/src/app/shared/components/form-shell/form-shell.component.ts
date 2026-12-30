@@ -25,6 +25,25 @@ import { StatusBadgeComponent, StatusBadgeVariant } from '../status-badge/status
       </header>
 
       <div class="cs-form-body">
+        @if (errors().length) {
+          <div class="cs-form-alert" role="alert">
+            <lucide-icon name="alert-circle" [size]="18" class="cs-alert-icon" />
+            <div class="cs-alert-body">
+              <div class="cs-alert-title">
+                {{
+                  errors().length === 1
+                    ? 'Jedno polje nije ispravno popunjeno'
+                    : errors().length + ' polja nisu ispravno popunjena'
+                }}
+              </div>
+              <ul class="cs-alert-list">
+                @for (e of errors(); track e) {
+                  <li>{{ e }}</li>
+                }
+              </ul>
+            </div>
+          </div>
+        }
         <ng-content />
       </div>
 
@@ -91,6 +110,39 @@ import { StatusBadgeComponent, StatusBadgeVariant } from '../status-badge/status
         flex-direction: column;
         gap: 14px;
       }
+      .cs-form-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 14px 16px;
+        border-radius: 11px;
+        background: var(--cs-status-danger-soft);
+        border: 1px solid var(--cs-status-danger);
+      }
+      .cs-alert-icon {
+        color: var(--cs-status-danger);
+        flex-shrink: 0;
+        margin-top: 1px;
+      }
+      .cs-alert-body {
+        min-width: 0;
+      }
+      .cs-alert-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--cs-status-danger);
+      }
+      .cs-alert-list {
+        margin: 6px 0 0;
+        padding-left: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .cs-alert-list li {
+        font-size: 12px;
+        color: var(--cs-text-secondary);
+      }
       .cs-form-foot {
         display: flex;
         justify-content: flex-end;
@@ -132,6 +184,8 @@ export class FormShellComponent {
   readonly subtitle = input<string | null>(null);
   readonly submitLabel = input<string>('Sačuvaj');
   readonly submitDisabled = input<boolean>(false);
+  /** Lista čitljivih poruka grešaka; prikazuje se kao sažetak na vrhu forme. */
+  readonly errors = input<string[]>([]);
   readonly statusLabel = input<string | null>(null);
   readonly statusVariant = input<StatusBadgeVariant>('info');
 

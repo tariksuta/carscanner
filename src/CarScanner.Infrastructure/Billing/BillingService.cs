@@ -179,6 +179,82 @@ public sealed class BillingService(
         return Result.Success();
     }
 
+    public async Task<Result<BillingTicket>> ReserveAmountAsync(
+        decimal amount,
+        string model,
+        string feature,
+        Guid? relatedEntityId,
+        CancellationToken cancellationToken = default)
+    {
+        var tenantId = tenantProvider.TenantId;
+        if (tenantId == Guid.Empty)
+            return Result.Failure<BillingTicket>(MissingTenantContext);
+
+        if (amount <= 0m)
+            return Result.Failure<BillingTicket>(BillingDomainErrors.InvalidReservationAmount);
+
+        var plan = await planRepo.GetDefaultAsync(cancellationToken);
+        if (plan is null)
+            return Result.Failure<BillingTicket>(NoDefaultPlan);
+
+        var account = await accountRepo.GetByTenantIdAsync(tenantId, cancellationToken);
+        if (account is null)
+            return Result.Failure<BillingTicket>(BillingDomainErrors.NotFoundForTenant(tenantId));
+
+        var reserveResult = account.Reserve(amount, DateTime.UtcNow);
+        if (reserveResult.IsFailure)
+            return Result.Failure<BillingTicket>(reserveResult.Error);
+
+        await uow.SaveChangesAsync(cancellationToken);
+
+        return new BillingTicket(
+            tenantId,
+            account.Id,
+            reserveResult.Value.Id,
+            plan.Id,
+            model,
+            amount,
+            relatedEntityId,
+            feature);
+    }
+
+    public async Task<Result> ReleaseReservationAsync(
+        Guid reservationId,
+        string? errorContext,
+        CancellationToken cancellationToken = default)
+    {
+        var tenantId = tenantProvider.TenantId;
+        if (tenantId == Guid.Empty)
+            return Result.Failure(MissingTenantContext);
+
+        var account = await accountRepo.GetByTenantIdAsync(tenantId, cancellationToken);
+        if (account is null)
+            return Result.Failure(BillingDomainErrors.NotFoundForTenant(tenantId));
+
+        var refund = account.RefundReservation(reservationId, DateTime.UtcNow);
+        if (refund.IsFailure)
+        {
+            if (refund.Error.Code == BillingDomainErrors.ReservationNotFound.Code)
+            {
+                logger.LogDebug(
+                    "ReleaseReservationAsync idempotent skip: reservation {ReservationId} not pending",
+                    reservationId);
+                return Result.Success();
+            }
+            return refund;
+        }
+
+        if (!string.IsNullOrWhiteSpace(errorContext))
+        {
+            logger.LogInformation(
+                "Released reservation {ReservationId}: {Context}",
+                reservationId, errorContext);
+        }
+
+        await uow.SaveChangesAsync(cancellationToken);
+        return Result.Success();
+    }
+
     public async Task<bool> CanAffordAsync(
         int photoPairCount,
         string model,

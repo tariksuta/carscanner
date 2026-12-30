@@ -11,6 +11,7 @@ using CarScanner.WebApi.Endpoints.DamageReports;
 using CarScanner.WebApi.Endpoints.DevTools;
 using CarScanner.WebApi.Endpoints.Inspections;
 using CarScanner.WebApi.Endpoints.Notifications;
+using CarScanner.WebApi.Endpoints.VehicleImports;
 using CarScanner.WebApi.Endpoints.Rentals;
 using CarScanner.WebApi.Endpoints.Employees;
 using CarScanner.WebApi.Endpoints.PlatformAdmin;
@@ -112,6 +113,7 @@ app.MapPlatformAdminBillingEndpoints();
 app.MapPlatformAdminPricingPlansEndpoints();
 app.MapServiceBookEndpoints();
 app.MapNotificationsEndpoints();
+app.MapVehicleImportEndpoints();
 
 if (app.Environment.IsDevelopment())
 {

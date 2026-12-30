@@ -17,6 +17,8 @@ using CarScanner.Domain.Aggregates.ServiceBookAggregate;
 using CarScanner.Domain.Aggregates.TenantAggregate;
 using CarScanner.Domain.Aggregates.VehicleAggregate;
 using CarScanner.Domain.Aggregates.VehicleAggregate.Entities;
+using CarScanner.Domain.Aggregates.VehicleImportAggregate;
+using CarScanner.Domain.Aggregates.VehicleImportAggregate.Entities;
 using CarScanner.SharedKernel.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -59,6 +61,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<ServiceRecord> ServiceRecords => Set<ServiceRecord>();
     public DbSet<MaintenanceReminder> MaintenanceReminders => Set<MaintenanceReminder>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<VehicleImportJob> VehicleImportJobs => Set<VehicleImportJob>();
+    public DbSet<VehicleImportItem> VehicleImportItems => Set<VehicleImportItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -76,6 +80,7 @@ public class ApplicationDbContext : DbContext
             modelBuilder.Entity<ServiceRecord>().HasQueryFilter(e => e.TenantId == _tenantProvider.TenantId && !e.IsDeleted);
             modelBuilder.Entity<MaintenanceReminder>().HasQueryFilter(e => e.TenantId == _tenantProvider.TenantId && !e.IsDeleted);
             modelBuilder.Entity<Notification>().HasQueryFilter(e => e.TenantId == _tenantProvider.TenantId && !e.IsDeleted);
+            modelBuilder.Entity<VehicleImportJob>().HasQueryFilter(e => e.TenantId == _tenantProvider.TenantId && !e.IsDeleted);
         }
 
         base.OnModelCreating(modelBuilder);

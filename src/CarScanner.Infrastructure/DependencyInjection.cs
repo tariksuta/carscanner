@@ -9,6 +9,9 @@ using CarScanner.Application.Abstraction.Tenant;
 using CarScanner.Application.Abstraction.TokenGenerator.AccessTokenGenerator;
 using CarScanner.Application.Abstraction.TokenGenerator.RefreshTokenGenerator;
 using CarScanner.Application.Abstraction.UserPrincipal;
+using CarScanner.Application.Abstraction.VehicleImports;
+using CarScanner.Application.Abstraction.VehicleImports.Html;
+using CarScanner.Application.Abstraction.VehicleImports.Http;
 using CarScanner.Domain.Aggregates.ApplicationUserAggregate;
 using CarScanner.Infrastructure.AI;
 using CarScanner.Infrastructure.Authorization;
@@ -21,6 +24,10 @@ using CarScanner.Infrastructure.Notifications;
 using CarScanner.Infrastructure.ServiceBook.BackgroundJobs;
 using CarScanner.Infrastructure.Storage;
 using CarScanner.Infrastructure.Tenant;
+using CarScanner.Infrastructure.VehicleImports.BackgroundJobs;
+using CarScanner.Infrastructure.VehicleImports.Html;
+using CarScanner.Infrastructure.VehicleImports.Http;
+using CarScanner.Infrastructure.VehicleImports.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -52,7 +59,7 @@ public static class DependencyInjection
 
         services.AddScoped<MockVehicleDamageAnalyzer>();
 
-        var useRealAI = configuration.GetSection("OpenAI:Enabled").Value == "true";
+        var useRealAI = bool.TryParse(configuration["OpenAI:Enabled"], out var enabled) && enabled;
         if (useRealAI)
         {
             services.AddHttpClient<OpenAIVehicleDamageAnalyzer>();
@@ -73,11 +80,63 @@ public static class DependencyInjection
 
         services.AddScoped<IBillingService, BillingService>();
 
+        services.AddVehicleImports(useRealAI);
+
         services.AddHostedService<BillingMaintenanceHostedService>();
         services.AddHostedService<MaintenanceReminderHostedService>();
+        services.AddHostedService<VehicleImportHostedService>();
 
         services.AddMemoryCache();
         services.AddScoped<IFeatureService, PricingPlanFeatureService>();
+
+        return services;
+    }
+
+    private static IServiceCollection AddVehicleImports(
+        this IServiceCollection services,
+        bool useRealAI)
+    {
+        services.AddHttpClient<HtmlFetcher>();
+        services.AddScoped<IHtmlFetcher, HtmlFetcher>(sp => sp.GetRequiredService<HtmlFetcher>());
+        services.AddSingleton<IHtmlSanitizer, AngleSharpHtmlSanitizer>();
+
+        services.AddHttpClient<VehicleImageProvisioner>();
+        services.AddScoped<IVehicleImageProvisioner, VehicleImageProvisioner>(
+            sp => sp.GetRequiredService<VehicleImageProvisioner>());
+
+        if (useRealAI)
+        {
+            services.AddHttpClient<OpenAIVehicleListingCrawlPlanner>();
+            services.AddHttpClient<OpenAIVehicleDataExtractor>();
+        }
+
+        services.AddScoped<IVehicleListingCrawlPlanner>(sp =>
+        {
+            if (!useRealAI)
+                throw new InvalidOperationException(
+                    "Vehicle import planner requires OpenAI:Enabled=true.");
+
+            var inner = sp.GetRequiredService<OpenAIVehicleListingCrawlPlanner>();
+            return new BillingAwareVehicleListingCrawlPlanner(
+                inner,
+                sp.GetRequiredService<IBillingService>(),
+                sp.GetRequiredService<IConfiguration>(),
+                sp.GetRequiredService<ILogger<BillingAwareVehicleListingCrawlPlanner>>());
+        });
+
+        services.AddScoped<IVehicleDataExtractor>(sp =>
+        {
+            if (!useRealAI)
+                throw new InvalidOperationException(
+                    "Vehicle import extractor requires OpenAI:Enabled=true.");
+
+            var inner = sp.GetRequiredService<OpenAIVehicleDataExtractor>();
+            return new BillingAwareVehicleDataExtractor(
+                inner,
+                sp.GetRequiredService<IBillingService>(),
+                sp.GetRequiredService<IConfiguration>(),
+                sp.GetRequiredService<ILogger<BillingAwareVehicleDataExtractor>>());
+        });
 
         return services;
     }
